@@ -12,7 +12,8 @@
 
   Podporované:  vydaná faktúra (OF, typ 100), vydaný dobropis (OD, typ 120),
                 prijatá faktúra (DF, typ 130), prijatý dobropis (DD, typ 150), sadzby DPH 23 / 19 / 5 % (kategória S), mena EUR.
-  Preskočené (xsl:message): iná mena ako EUR, iné kategórie DPH ako S.
+  Bez DPH (O nepodlieha, E oslobodené, Z 0 %) -> typ sumy V.
+  Preskočené (xsl:message): iná mena ako EUR, iné kategórie DPH (AE, K, G, L, M).
 
   Smer (vydaná / prijatá) sa určí podľa IČO dodávateľa: ak = $moje-ico, je to vydaný doklad.
 -->
@@ -68,7 +69,9 @@
     </xsl:variable>
     <xsl:variable name="vydana" select="$moje-ico != '' and normalize-space($sup-ico) = normalize-space($moje-ico)"/>
     <xsl:variable name="mena" select="normalize-space(cbc:DocumentCurrencyCode)"/>
-    <xsl:variable name="ine-dph" select="cac:TaxTotal/cac:TaxSubtotal[cac:TaxCategory/cbc:ID != 'S' or not(number(cac:TaxCategory/cbc:Percent) = 23 or number(cac:TaxCategory/cbc:Percent) = 19 or number(cac:TaxCategory/cbc:Percent) = 5)]"/>
+    <xsl:variable name="ine-dph" select="cac:TaxTotal/cac:TaxSubtotal[not(
+        (cac:TaxCategory/cbc:ID = 'S' and (number(cac:TaxCategory/cbc:Percent) = 23 or number(cac:TaxCategory/cbc:Percent) = 19 or number(cac:TaxCategory/cbc:Percent) = 5))
+        or ((cac:TaxCategory/cbc:ID = 'O' or cac:TaxCategory/cbc:ID = 'E' or cac:TaxCategory/cbc:ID = 'Z') and not(number(cbc:TaxAmount) != 0)))]"/>
 
     <xsl:choose>
       <xsl:when test="$moje-ico = ''">
@@ -78,7 +81,7 @@
         <xsl:message>PRESKOČENÉ <xsl:value-of select="cbc:ID"/>: mena <xsl:value-of select="$mena"/> (podporované len EUR).</xsl:message>
       </xsl:when>
       <xsl:when test="$ine-dph">
-        <xsl:message>PRESKOČENÉ <xsl:value-of select="cbc:ID"/>: kategória DPH <xsl:value-of select="$ine-dph[1]/cac:TaxCategory/cbc:ID"/> <xsl:value-of select="$ine-dph[1]/cac:TaxCategory/cbc:Percent"/> % (podporované len S 23/19/5 %).</xsl:message>
+        <xsl:message>PRESKOČENÉ <xsl:value-of select="cbc:ID"/>: kategória DPH <xsl:value-of select="$ine-dph[1]/cac:TaxCategory/cbc:ID"/> <xsl:value-of select="$ine-dph[1]/cac:TaxCategory/cbc:Percent"/> % (podporované S 23/19/5 % a bez DPH O/E/Z).</xsl:message>
       </xsl:when>
       <xsl:otherwise>
         <xsl:call-template name="doklad">
@@ -151,6 +154,8 @@
     <xsl:variable name="d19" select="sum($st[number(cac:TaxCategory/cbc:Percent) = 19]/cbc:TaxAmount)"/>
     <xsl:variable name="z5"  select="sum($st[number(cac:TaxCategory/cbc:Percent) = 5]/cbc:TaxableAmount)"/>
     <xsl:variable name="d5"  select="sum($st[number(cac:TaxCategory/cbc:Percent) = 5]/cbc:TaxAmount)"/>
+    <!-- bez DPH: O = nepodlieha (neplatiteľ), E = oslobodené, Z = 0 % -> typ sumy V (mimo DPH), stĺpec R01 25 -->
+    <xsl:variable name="z0"  select="sum($st[cac:TaxCategory/cbc:ID = 'O' or cac:TaxCategory/cbc:ID = 'E' or cac:TaxCategory/cbc:ID = 'Z']/cbc:TaxableAmount)"/>
     <xsl:variable name="spolu" select="number(cac:LegalMonetaryTotal/cbc:TaxInclusiveAmount)"/>
 
     <xsl:variable name="p-nazov">
@@ -220,7 +225,8 @@
     <xsl:value-of select="concat('19', $T, '23', $T)"/>                                                                          <!-- 20,21 sadzby -->
     <xsl:call-template name="suma4"><xsl:with-param name="v" select="$z19"/></xsl:call-template><xsl:value-of select="$T"/>     <!-- 22 základ 19 -->
     <xsl:call-template name="suma4"><xsl:with-param name="v" select="$z23"/></xsl:call-template><xsl:value-of select="$T"/>     <!-- 23 základ 23 -->
-    <xsl:value-of select="concat('0.0000', $T, '0.0000', $T)"/>                                                                  <!-- 24,25 0 % / nepodlieha -->
+    <xsl:value-of select="concat('0.0000', $T)"/>                                                                               <!-- 24 oslobodené (dodanie do EÚ) -->
+    <xsl:call-template name="suma4"><xsl:with-param name="v" select="$z0"/></xsl:call-template><xsl:value-of select="$T"/>      <!-- 25 mimo DPH -->
     <xsl:call-template name="suma4"><xsl:with-param name="v" select="$d19"/></xsl:call-template><xsl:value-of select="$T"/>     <!-- 26 DPH 19 -->
     <xsl:call-template name="suma4"><xsl:with-param name="v" select="$d23"/></xsl:call-template><xsl:value-of select="$T"/>     <!-- 27 DPH 23 -->
     <xsl:value-of select="concat(
@@ -298,6 +304,27 @@
       <xsl:with-param name="tz-od" select="'2401a'"/><xsl:with-param name="td-od" select="'2502a'"/>
       <xsl:with-param name="an-out" select="$an-dph-out-5"/><xsl:with-param name="an-in" select="$an-dph-in-5"/>
     </xsl:call-template>
+    <!-- suma bez DPH (O/E/Z): náklad/výnos s typom sumy V, bez KV DPH (vzor OMEGA: P1, zDF) -->
+    <xsl:if test="$z0 != 0">
+      <xsl:choose>
+        <xsl:when test="$druh = 'OD'">
+          <xsl:call-template name="r02"><xsl:with-param name="dal" select="$ucet-vynos"/><xsl:with-param name="dala" select="$an-vynos"/>
+            <xsl:with-param name="suma" select="-$z0"/><xsl:with-param name="text" select="$text"/><xsl:with-param name="typ" select="'V'"/><xsl:with-param name="kv" select="'X'"/></xsl:call-template>
+        </xsl:when>
+        <xsl:when test="$druh = 'OF'">
+          <xsl:call-template name="r02"><xsl:with-param name="dal" select="$ucet-vynos"/><xsl:with-param name="dala" select="$an-vynos"/>
+            <xsl:with-param name="suma" select="$z0"/><xsl:with-param name="text" select="$text"/><xsl:with-param name="typ" select="'V'"/><xsl:with-param name="kv" select="'X'"/></xsl:call-template>
+        </xsl:when>
+        <xsl:when test="$druh = 'DD'">
+          <xsl:call-template name="r02"><xsl:with-param name="md" select="$ucet-naklad"/><xsl:with-param name="mda" select="$an-naklad"/>
+            <xsl:with-param name="suma" select="-$z0"/><xsl:with-param name="text" select="$text"/><xsl:with-param name="typ" select="'V'"/><xsl:with-param name="kv" select="'X'"/></xsl:call-template>
+        </xsl:when>
+        <xsl:otherwise>
+          <xsl:call-template name="r02"><xsl:with-param name="md" select="$ucet-naklad"/><xsl:with-param name="mda" select="$an-naklad"/>
+            <xsl:with-param name="suma" select="$z0"/><xsl:with-param name="text" select="$text"/><xsl:with-param name="typ" select="'V'"/><xsl:with-param name="kv" select="'X'"/></xsl:call-template>
+        </xsl:otherwise>
+      </xsl:choose>
+    </xsl:if>
   </xsl:template>
 
   <xsl:template name="sadzba">

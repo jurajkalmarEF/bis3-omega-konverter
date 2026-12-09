@@ -17,7 +17,7 @@ Všetko beží v prehliadači – faktúry sa nikam neodosielajú.
 | Invoice | nie | DF – prijatá faktúra |
 | CreditNote | nie | DD – dobropis prijatý |
 
-Podporované: mena EUR, kategória DPH S (23 %, 19 %, 5 %), jeden účet nákladov/výnosov. Ostatné doklady sa preskočia s uvedením dôvodu. Partner sa v OMEGE páruje podľa IČO.
+Podporované: mena EUR, kategória DPH S (23 %, 19 %, 5 %) a bez DPH O / E / Z (typ sumy V – mimo DPH), jeden účet nákladov/výnosov. Nepodporované: AE, K, G, iná mena. Ostatné doklady sa preskočia s uvedením dôvodu. Partner sa v OMEGE páruje podľa IČO.
 
 ## Obsah
 - `index.html` – aplikácia

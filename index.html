@@ -79,7 +79,7 @@
       <li>Skontrolujte protokol (súbor <code>.LOG</code> vedľa importovaného súboru). OMEGA hlási „úspešný import“ aj vtedy, keď niektorý doklad odmietne.</li>
       <li>Doklady nájdete v <b>Účtovné doklady</b> v príslušnom mesiaci podľa dátumu dokladu (DF, OF, DD, OD).</li>
     </ol>
-    <p class="note">Podporované: mena EUR, kategória DPH S so sadzbami 23 %, 19 % a 5 %, jeden účet nákladov/výnosov na doklad. Partner sa v OMEGE páruje podľa IČO. Demoverzia OMEGY prijme len doklady z októbra.</p>
+    <p class="note">Podporované: mena EUR; DPH kategória S so sadzbami 23 %, 19 % a 5 %; bez DPH – O (nepodlieha DPH / neplatiteľ), E (oslobodené) a Z (0 %), ktoré sa zaúčtujú s typom sumy V (mimo DPH, nejdú do DPH ani KV DPH). Jeden účet nákladov/výnosov na doklad. Nepodporované (preskočia sa): prenesenie daňovej povinnosti (AE), dodanie do EÚ (K), vývoz (G), iná mena. Partner sa v OMEGE páruje podľa IČO. Demoverzia OMEGY prijme len doklady z októbra.</p>
   </section>
 
   <footer>Transformácia: XSLT 1.0 (<a href="xsl/bis3_to_omega.xsl">bis3_to_omega.xsl</a>, <a href="xsl/bis3_to_omega_partner.xsl">bis3_to_omega_partner.xsl</a>) cez libxslt (WebAssembly, <a href="https://github.com/mfreed7/xslt_polyfill">xslt-polyfill</a>). Ukážkové súbory (IČO firmy 12345678): <a href="ukazky/ukazka_DF_prijata.xml">DF</a>, <a href="ukazky/ukazka_OF_vydana.xml">OF</a>, <a href="ukazky/ukazka_DD_dobropis_prijaty.xml">DD</a>, <a href="ukazky/ukazka_OD_dobropis_vydany.xml">OD</a>.</footer>
@@ -168,8 +168,9 @@
     if (mena !== 'EUR') return 'mena ' + (mena || '?') + ' (podporované len EUR)';
     for (const tt of kids(root, 'cac', 'TaxTotal')) for (const st of kids(tt, 'cac', 'TaxSubtotal')) {
       const cat = kid(st, 'cac', 'TaxCategory');
-      const id = txt(kid(cat, 'cbc', 'ID')), pct = Number(txt(kid(cat, 'cbc', 'Percent')));
-      if (id !== 'S' || ![23, 19, 5].includes(pct)) return 'kategória DPH ' + id + ' ' + txt(kid(cat, 'cbc', 'Percent')) + ' % (podporované len S 23/19/5 %)';
+      const id = txt(kid(cat, 'cbc', 'ID')), pct = Number(txt(kid(cat, 'cbc', 'Percent'))), dph = Number(txt(kid(st, 'cbc', 'TaxAmount')) || 0);
+      const ok = (id === 'S' && [23, 19, 5].includes(pct)) || (['O', 'E', 'Z'].includes(id) && dph === 0);
+      if (!ok) return 'kategória DPH ' + id + ' ' + txt(kid(cat, 'cbc', 'Percent')) + ' % (podporované S 23/19/5 % a bez DPH O/E/Z)';
     }
     return 'nevznikol žiadny doklad';
   }
@@ -208,7 +209,7 @@
     try { await loadXsl(); }
     catch (e) { $('msg').innerHTML = '<span class="err">Nepodarilo sa načítať transformáciu: ' + esc(String(e.message || e)) + '</span>'; $('run').disabled = false; return; }
 
-    const rows = [], vystup = [], partneri = new Map();
+    const rows = [], vystup = [], partneri = new Map(), videne = new Set();
     let prvy = true;
     for (const f of files) {
       let doc;
@@ -221,6 +222,9 @@
       } catch (e) { rows.push([f.name, cislo, 'err', 'chyba transformácie: ' + (e.message || e)]); continue; }
       const r01 = out.split(/\r\n/).find(l => l.startsWith('R01\t'));
       if (!r01) { rows.push([f.name, cislo, 'skip', 'preskočené – ' + skipReason(doc)]); continue; }
+      const cols = r01.split('\t'), kluc = cols[1] + '|' + cols[5] + '|' + cols[7];
+      if (videne.has(kluc)) { rows.push([f.name, cislo, 'skip', 'preskočené – duplicitný doklad (rovnaké číslo a partner ako v inom súbore)']); continue; }
+      videne.add(kluc);
       const typ = { '100': 'vydaná faktúra (OF)', '120': 'dobropis vydaný (OD)', '130': 'prijatá faktúra (DF)', '150': 'dobropis prijatý (DD)' }[r01.split('\t')[1]] || '';
       vystup.push(out); prvy = false;
       rows.push([f.name, cislo, 'ok', typ]);
