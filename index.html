@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BIS3 → OMEGA konverter</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1d232b; --muted:#5d6875; --line:#dde2e8; --accent:#1f5fbf; --ok:#1d7a46; --warn:#a15c00; --err:#b3261e; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 20px 60px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; margin-bottom: 18px; }
+  .card h2 { font-size: 16px; margin: 0 0 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  input[type=text] { width: 100%; padding: 8px 10px; font: inherit; border: 1px solid var(--line); border-radius: 6px; }
+  input[type=text]:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .check { display: flex; gap: 8px; align-items: center; margin-top: 14px; color: var(--ink); font-size: 14px; }
+  #drop { border: 2px dashed var(--line); border-radius: 10px; padding: 30px; text-align: center; color: var(--muted); cursor: pointer; transition: .15s; }
+  #drop.over { border-color: var(--accent); background: #eef4fd; color: var(--accent); }
+  #drop strong { color: var(--ink); }
+  button { font: inherit; padding: 10px 18px; border-radius: 6px; border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer; }
+  button.sec { background: #fff; color: var(--accent); }
+  button:disabled { opacity: .45; cursor: default; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
+  .ok { color: var(--ok); font-weight: 600; } .skip { color: var(--warn); font-weight: 600; } .err { color: var(--err); font-weight: 600; }
+  .note { font-size: 13px; color: var(--muted); }
+  #msg { margin-top: 10px; }
+  ol { padding-left: 20px; } li { margin-bottom: 4px; }
+  code { background: #eef1f4; padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+  footer { color: var(--muted); font-size: 12px; margin-top: 28px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>BIS3 → OMEGA konverter</h1>
+  <p class="sub">Prevod e-faktúr Peppol BIS Billing 3.0 (UBL XML) na importný súbor pre KROS OMEGA. Súbory sa spracujú priamo vo vašom prehliadači a nikam sa neodosielajú.</p>
+
+  <section class="card">
+    <h2>1. Nastavenia</h2>
+    <div class="grid">
+      <div><label for="ico">IČO vašej firmy *</label><input type="text" id="ico" inputmode="numeric" placeholder="napr. 12345678"></div>
+      <div><label for="naklad">Účet nákladov (prijaté)</label><input type="text" id="naklad" value="518"></div>
+      <div><label for="vynos">Účet výnosov (vydané)</label><input type="text" id="vynos" value="604"></div>
+    </div>
+    <label class="check"><input type="checkbox" id="partneri"> Vytvoriť aj súbor partnerov (pre nových partnerov, ktorí v OMEGE ešte nie sú)</label>
+    <p class="note">Faktúra, kde je dodávateľom vaše IČO, sa prevedie ako vydaná (OF / dobropis OD), ostatné ako prijaté (DF / dobropis DD). Nastavenia si prehliadač zapamätá.</p>
+  </section>
+
+  <section class="card">
+    <h2>2. Súbory BIS3</h2>
+    <div id="drop"><strong>Pretiahnite sem XML súbory</strong><br>alebo kliknite a vyberte ich</div>
+    <input type="file" id="file" accept=".xml,text/xml,application/xml" multiple hidden>
+    <div class="row">
+      <button id="run" disabled>Previesť</button>
+      <button id="clear" class="sec" disabled>Vymazať zoznam</button>
+      <span id="count" class="note"></span>
+    </div>
+    <div id="msg"></div>
+  </section>
+
+  <section class="card" id="result" hidden>
+    <h2>3. Výsledok</h2>
+    <table><thead><tr><th>Súbor</th><th>Doklad</th><th>Stav</th></tr></thead><tbody id="rows"></tbody></table>
+    <div class="row" id="dl"></div>
+  </section>
+
+  <section class="card">
+    <h2>Ako importovať do OMEGY</h2>
+    <ol>
+      <li>Ak ste stiahli aj súbor partnerov: <b>Firma → Import → Import z XML</b>, vyberte <code>omega_partneri_….xml</code> (bez transformačnej šablóny).</li>
+      <li><b>Firma → Import → Import z textového súboru</b>, vyberte <code>omega_import_….txt</code> a potvrďte.</li>
+      <li>Skontrolujte protokol (súbor <code>.LOG</code> vedľa importovaného súboru). OMEGA hlási „úspešný import“ aj vtedy, keď niektorý doklad odmietne.</li>
+      <li>Doklady nájdete v <b>Účtovné doklady</b> v príslušnom mesiaci podľa dátumu dokladu (DF, OF, DD, OD).</li>
+    </ol>
+    <p class="note">Podporované: mena EUR, kategória DPH S so sadzbami 23 %, 19 % a 5 %, jeden účet nákladov/výnosov na doklad. Partner sa v OMEGE páruje podľa IČO. Demoverzia OMEGY prijme len doklady z októbra.</p>
+  </section>
+
+  <footer>Transformácia: XSLT 1.0 (<a href="xsl/bis3_to_omega.xsl">bis3_to_omega.xsl</a>, <a href="xsl/bis3_to_omega_partner.xsl">bis3_to_omega_partner.xsl</a>) cez libxslt (WebAssembly, <a href="https://github.com/mfreed7/xslt_polyfill">xslt-polyfill</a>). Ukážkové súbory (IČO firmy 12345678): <a href="ukazky/ukazka_DF_prijata.xml">DF</a>, <a href="ukazky/ukazka_OF_vydana.xml">OF</a>, <a href="ukazky/ukazka_DD_dobropis_prijaty.xml">DD</a>, <a href="ukazky/ukazka_OD_dobropis_vydany.xml">OD</a>.</footer>
+</main>
+
+<script>window.xsltUsePolyfillOnlyIfNeeded = false; window.xsltDontAutoloadXmlDocs = true; window.xsltPolyfillQuiet = true;</script>
+<script src="vendor/xslt-polyfill/xslt-polyfill.min.js" charset="utf-8"></script>
+<script>
+(() => {
+  const NS = {
+    inv: 'urn:oasis:names:specification:ubl:schema:xsd:Invoice-2',
+    cn: 'urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2',
+    cac: 'urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2',
+    cbc: 'urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2'
+  };
+  const $ = id => document.getElementById(id);
+  const files = [];
+  let xslDoklady = null, xslPartneri = null;
+
+  // ---- nastavenia v localStorage ----
+  const keys = ['ico', 'naklad', 'vynos'];
+  try {
+    keys.forEach(k => { const v = localStorage.getItem('bis3omega.' + k); if (v) $(k).value = v; });
+    $('partneri').checked = localStorage.getItem('bis3omega.partneri') === '1';
+  } catch (e) {}
+  const save = () => { try {
+    keys.forEach(k => localStorage.setItem('bis3omega.' + k, $(k).value.trim()));
+    localStorage.setItem('bis3omega.partneri', $('partneri').checked ? '1' : '0');
+  } catch (e) {} };
+
+  // ---- výber súborov ----
+  const drop = $('drop');
+  drop.onclick = () => $('file').click();
+  $('file').onchange = e => { add(e.target.files); e.target.value = ''; };
+  drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+  drop.ondragleave = () => drop.classList.remove('over');
+  drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); add(e.dataTransfer.files); };
+  function add(list) {
+    for (const f of list) if (/\.xml$/i.test(f.name) && !files.some(x => x.name === f.name && x.size === f.size)) files.push(f);
+    refresh();
+  }
+  function refresh() {
+    $('count').textContent = files.length ? files.length + ' súb. vybraných: ' + files.map(f => f.name).join(', ') : '';
+    $('run').disabled = $('clear').disabled = !files.length;
+  }
+  $('clear').onclick = () => { files.length = 0; refresh(); $('result').hidden = true; $('msg').textContent = ''; };
+
+  // ---- pomocné ----
+  const parse = txt => {
+    const d = new DOMParser().parseFromString(txt, 'application/xml');
+    if (d.getElementsByTagName('parsererror').length) throw new Error('Neplatné XML');
+    return d;
+  };
+  const kids = (el, ns, name) => el ? [...el.children].filter(c => c.namespaceURI === NS[ns] && c.localName === name) : [];
+  const kid = (el, ns, name) => kids(el, ns, name)[0] || null;
+  const txt = el => el ? el.textContent.trim() : '';
+
+  async function loadXsl() {
+    if (xslDoklady) return;
+    if (window.xsltPolyfillReady) await window.xsltPolyfillReady();
+    const get = async u => parse(await (await fetch(u, { cache: 'no-cache' })).text());
+    [xslDoklady, xslPartneri] = await Promise.all([get('xsl/bis3_to_omega.xsl'), get('xsl/bis3_to_omega_partner.xsl')]);
+  }
+
+  function transformText(xsl, doc, params) {
+    const p = new XSLTProcessor();
+    p.importStylesheet(xsl);
+    for (const [k, v] of Object.entries(params)) p.setParameter(null, k, v);
+    const frag = p.transformToFragment(doc, document);
+    // zjednotiť konce riadkov na CRLF (polyfill/DOM ich môže zmeniť)
+    return frag ? frag.textContent.replace(/\r\n|\r|\n/g, '\r\n') : '';
+  }
+  function transformDoc(xsl, doc, params) {
+    const p = new XSLTProcessor();
+    p.importStylesheet(xsl);
+    for (const [k, v] of Object.entries(params)) p.setParameter(null, k, v);
+    return p.transformToDocument(doc);
+  }
+
+  // dôvod preskočenia – rovnaké podmienky ako v XSL (prehliadač xsl:message nezobrazí)
+  function skipReason(doc) {
+    const root = doc.documentElement;
+    if (!(root.namespaceURI === NS.inv && root.localName === 'Invoice') && !(root.namespaceURI === NS.cn && root.localName === 'CreditNote'))
+      return 'nie je BIS3 Invoice ani CreditNote';
+    const mena = txt(kid(root, 'cbc', 'DocumentCurrencyCode'));
+    if (mena !== 'EUR') return 'mena ' + (mena || '?') + ' (podporované len EUR)';
+    for (const tt of kids(root, 'cac', 'TaxTotal')) for (const st of kids(tt, 'cac', 'TaxSubtotal')) {
+      const cat = kid(st, 'cac', 'TaxCategory');
+      const id = txt(kid(cat, 'cbc', 'ID')), pct = Number(txt(kid(cat, 'cbc', 'Percent')));
+      if (id !== 'S' || ![23, 19, 5].includes(pct)) return 'kategória DPH ' + id + ' ' + txt(kid(cat, 'cbc', 'Percent')) + ' % (podporované len S 23/19/5 %)';
+    }
+    return 'nevznikol žiadny doklad';
+  }
+
+  // Windows-1250
+  const CP = "€�‚�„…†‡�‰Š‹ŚŤŽŹ�‘’“”•–—�™š›śťžź ˇ˘Ł¤Ą¦§¨©Ş«¬­®Ż°±˛ł´µ¶·¸ąş»Ľ˝ľżŔÁÂĂÄĹĆÇČÉĘËĚÍÎĎĐŃŇÓÔŐÖ×ŘŮÚŰÜÝŢßŕáâăäĺćçčéęëěíîďđńňóôőö÷řůúűüýţ˙";
+  const CPMAP = new Map([...CP].map((c, i) => [c, i + 128]).filter(([c]) => c !== '�'));
+  function toCp1250(s) {
+    const out = new Uint8Array(s.length);
+    let i = 0;
+    for (const ch of s) {
+      const c = ch.codePointAt(0);
+      out[i++] = c < 128 ? c : (CPMAP.get(ch) ?? 63);
+    }
+    return out.slice(0, i);
+  }
+
+  const stamp = () => { const d = new Date(), z = n => String(n).padStart(2, '0');
+    return d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '_' + z(d.getHours()) + z(d.getMinutes()); };
+  function link(blob, name, label) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    const b = document.createElement('button'); b.textContent = label;
+    a.appendChild(b); return a;
+  }
+  const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+
+  // ---- prevod ----
+  $('run').onclick = async () => {
+    const ico = $('ico').value.trim();
+    $('msg').innerHTML = '';
+    if (!/^\d{6,8}$/.test(ico)) { $('msg').innerHTML = '<span class="err">Zadajte IČO vašej firmy (6–8 číslic).</span>'; $('ico').focus(); return; }
+    const acc = { naklad: $('naklad').value.trim() || '518', vynos: $('vynos').value.trim() || '604' };
+    save();
+    $('run').disabled = true; $('msg').textContent = 'Spracúvam…';
+    try { await loadXsl(); }
+    catch (e) { $('msg').innerHTML = '<span class="err">Nepodarilo sa načítať transformáciu: ' + esc(String(e.message || e)) + '</span>'; $('run').disabled = false; return; }
+
+    const rows = [], vystup = [], partneri = new Map();
+    let prvy = true;
+    for (const f of files) {
+      let doc;
+      try { doc = parse(await f.text()); }
+      catch (e) { rows.push([f.name, '', 'err', 'neplatné XML']); continue; }
+      const cislo = txt(kid(doc.documentElement, 'cbc', 'ID'));
+      let out = '';
+      try {
+        out = transformText(xslDoklady, doc, { 'moje-ico': ico, 'hlavicka': prvy ? '1' : '0', 'ucet-naklad': acc.naklad, 'ucet-vynos': acc.vynos });
+      } catch (e) { rows.push([f.name, cislo, 'err', 'chyba transformácie: ' + (e.message || e)]); continue; }
+      const r01 = out.split(/\r\n/).find(l => l.startsWith('R01\t'));
+      if (!r01) { rows.push([f.name, cislo, 'skip', 'preskočené – ' + skipReason(doc)]); continue; }
+      const typ = { '100': 'vydaná faktúra (OF)', '120': 'dobropis vydaný (OD)', '130': 'prijatá faktúra (DF)', '150': 'dobropis prijatý (DD)' }[r01.split('\t')[1]] || '';
+      vystup.push(out); prvy = false;
+      rows.push([f.name, cislo, 'ok', typ]);
+      if ($('partneri').checked) {
+        const pd = transformDoc(xslPartneri, doc, { 'moje-ico': ico });
+        for (const p of pd.getElementsByTagName('Partner')) {
+          const pico = txt(p.getElementsByTagName('C051_PartnerICO')[0]);
+          const key = pico || txt(p.getElementsByTagName('C044_PartnerFirmaMeno')[0]);
+          if (!partneri.has(key)) partneri.set(key, new XMLSerializer().serializeToString(p));
+        }
+      }
+    }
+
+    $('rows').innerHTML = rows.map(([n, c, s, t]) =>
+      `<tr><td>${esc(n)}</td><td>${esc(c)}</td><td class="${s}">${s === 'ok' ? 'OK' : s === 'skip' ? 'SKIP' : 'CHYBA'} <span class="note">${esc(t)}</span></td></tr>`).join('');
+    $('result').hidden = false;
+    const dl = $('dl'); dl.innerHTML = '';
+    const ts = stamp(), okCount = rows.filter(r => r[2] === 'ok').length;
+    if (okCount) {
+      dl.appendChild(link(new Blob([toCp1250(vystup.join(''))], { type: 'text/plain' }), `omega_import_${ts}.txt`, `Stiahnuť omega_import_${ts}.txt`));
+      if ($('partneri').checked && partneri.size) {
+        const xml = '<?xml version="1.0" encoding="UTF-8"?>\r\n<OmegaDataRoot>\r\n<entPartneri>\r\n' + [...partneri.values()].join('\r\n') + '\r\n</entPartneri>\r\n</OmegaDataRoot>\r\n';
+        dl.appendChild(link(new Blob([xml], { type: 'application/xml' }), `omega_partneri_${ts}.xml`, `Stiahnuť omega_partneri_${ts}.xml (${partneri.size})`));
+      }
+      $('msg').innerHTML = `<span class="ok">Prevedené: ${okCount} z ${rows.length}.</span>`;
+    } else {
+      $('msg').innerHTML = '<span class="err">Žiadny doklad nebol prevedený.</span>';
+    }
+    $('run').disabled = false;
+  };
+})();
+</script>
+</body>
+</html>
