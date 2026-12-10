@@ -35,12 +35,24 @@
   ol { padding-left: 20px; } li { margin-bottom: 4px; }
   code { background: #eef1f4; padding: 1px 5px; border-radius: 4px; font-size: 13px; }
   footer { color: var(--muted); font-size: 12px; margin-top: 28px; }
+  .alert { background: #fdecea; border: 2px solid #b3261e; color: #8c1d18; border-radius: 10px; padding: 14px 18px; margin-bottom: 18px; }
+  .alert strong { color: #b3261e; }
+  .steps { counter-reset: k; list-style: none; padding: 0; }
+  .steps > li { counter-increment: k; margin: 0 0 22px; }
+  .steps > li > p:first-child::before { content: counter(k) ". "; font-weight: 700; }
+  .steps img.wide { max-width: 100%; }
+  .steps img { display: block; max-width: min(100%, 420px); border: 1px solid var(--line); border-radius: 6px; margin-top: 8px; }
 </style>
 </head>
 <body>
 <main>
   <h1>BIS3 → OMEGA konverter</h1>
   <p class="sub">Prevod e-faktúr Peppol BIS Billing 3.0 (UBL XML) na importný súbor pre KROS OMEGA. Súbory sa spracujú priamo vo vašom prehliadači a nikam sa neodosielajú.</p>
+
+  <div class="alert" role="alert">
+    <strong>⚠ Obchodný partner musí byť v OMEGE už založený.</strong><br>
+    Pred importom skontrolujte, že každý dodávateľ a odberateľ z e-faktúr existuje v <b>Číselníky → Partneri</b> a má vyplnené <b>rovnaké IČO</b> ako v e-faktúre. OMEGA priraďuje doklad k partnerovi podľa IČO – ak partner chýba alebo má iné IČO, doklad sa k nemu nepriradí (alebo sa priradí k inému partnerovi s tým istým IČO) a saldokonto nebude sedieť. Konverter partnerov nezakladá.
+  </div>
 
   <section class="card">
     <h2>1. Nastavenia</h2>
@@ -50,7 +62,6 @@
       <div><label for="vynos">Účet výnosov (vydané)</label><input type="text" id="vynos" value="604"></div>
       <div><label for="prenos">Sadzba DPH pri prenesení / nadobudnutí z EÚ</label><select id="prenos"><option>23</option><option>19</option><option>5</option></select></div>
     </div>
-    <label class="check"><input type="checkbox" id="partneri"> Vytvoriť aj súbor partnerov (pre nových partnerov, ktorí v OMEGE ešte nie sú)</label>
     <p class="note">Faktúra, kde je dodávateľom vaše IČO, sa prevedie ako vydaná (OF / dobropis OD), ostatné ako prijaté (DF / dobropis DD). Nastavenia si prehliadač zapamätá.</p>
   </section>
 
@@ -72,20 +83,53 @@
     <div class="row" id="dl"></div>
   </section>
 
-  <section class="card">
-    <h2>Ako importovať do OMEGY</h2>
-    <ol>
-      <li>Ak ste stiahli aj súbor partnerov: <b>Firma → Import → Import z XML</b>, vyberte <code>omega_partneri_….xml</code> (bez transformačnej šablóny).</li>
-      <li><b>Firma → Import → Import z textového súboru</b>, vyberte <code>omega_import_….txt</code> a potvrďte.</li>
-      <li>Skontrolujte protokol (súbor <code>.LOG</code> vedľa importovaného súboru). OMEGA hlási „úspešný import“ aj vtedy, keď niektorý doklad odmietne.</li>
-      <li>Doklady nájdete v <b>Účtovné doklady</b> v príslušnom mesiaci podľa dátumu dokladu (DF, OF, DD, OD).</li>
+  <section class="card" id="navod">
+    <h2>Ako naimportovať skonvertované doklady do OMEGY</h2>
+    <ol class="steps">
+      <li>
+        <p><b>Skontrolujte partnerov.</b> V <b>Číselníky → Partneri</b> vyhľadajte každého dodávateľa / odberateľa z e-faktúr a overte, že má rovnaké <b>IČO</b> ako v e-faktúre. Chýbajúceho partnera najprv založte (Pridaj).</p>
+        <img class="wide" src="navod/1_partneri.png" alt="Číselníky – Partneri: vyhľadanie partnera a kontrola IČO" loading="lazy">
+      </li>
+      <li>
+        <p>V hlavnom okne OMEGY otvorte menu <b>Firma → Import</b>.</p>
+        <img src="navod/2_firma_import.png" alt="Menu Firma – Import" loading="lazy">
+      </li>
+      <li>
+        <p>Vyberte <b>Import z textového súboru</b> a kliknite <b>Ďalej</b>.</p>
+        <img src="navod/3_textovy_subor.png" alt="Import – výber Import z textového súboru" loading="lazy">
+      </li>
+      <li>
+        <p>Do poľa <b>Zdrojový súbor</b> vyberte stiahnutý <code>omega_import_….txt</code> (lupa vpravo otvorí výber súboru). Nastavenie nechajte <b>Pridať neexistujúce údaje (doklady)</b> a kliknite <b>Štart</b>.</p>
+        <img src="navod/4_zdrojovy_subor.png" alt="Import z textového súboru – zdrojový súbor a Štart" loading="lazy">
+      </li>
+      <li>
+        <p>Otázku <b>„Skutočne chcete importovať doklady EUD?“</b> potvrďte tlačidlom <b>Áno</b>.</p>
+        <img src="navod/5_potvrdenie.png" alt="Potvrdenie importu dokladov EUD" loading="lazy">
+      </li>
+      <li>
+        <p>OMEGA ohlási <b>„Import bol úspešne ukončený“</b> a napíše, kde je protokol (<code>.LOG</code> vedľa importovaného súboru). <b>Protokol vždy otvorte</b> – OMEGA hlási úspech aj vtedy, keď niektorý doklad odmietne; dôvod je v protokole.</p>
+        <img src="navod/6_hotovo_log.png" alt="Import bol úspešne ukončený – cesta k protokolu" loading="lazy">
+      </li>
+      <li>
+        <p>Doklady nájdete v <b>Evidencia → Účtovné doklady</b> (DF, OF, DD, OD) v mesiaci podľa dátumu dokladu. Externé číslo dokladu = číslo e-faktúry.</p>
+        <img class="wide" src="navod/7_uctovne_doklady.png" alt="Účtovné doklady – naimportovaný doklad" loading="lazy">
+      </li>
+      <li>
+        <p>Po kliknutí na doklad vidíte vpravo v <b>Info o doklade</b> účtovné zápisy s typom sumy a oddielom KV DPH. Partner a saldokonto skontrolujte v <b>Prehľady → Saldokonto (po položkách)</b>.</p>
+        <img src="navod/8_info_o_doklade.png" alt="Info o doklade – účtovné zápisy" loading="lazy">
+      </li>
     </ol>
+    <p class="note">Ten istý súbor neimportujte dvakrát – OMEGA by doklady založila znova. Importný súbor neotvárajte a neukladajte v inom programe (je v UTF-8 s BOM). Demoverzia OMEGY prijme len doklady z októbra. Snímky sú z OMEGA 29.70.</p>
+  </section>
+
+  <section class="card">
+    <h2>Čo konverter podporuje</h2>
     <p class="note"><b>Typy dokladov:</b> faktúra (380), dobropis (381), ťarchopis (383), daňový doklad k prijatej platbe (388), samofakturácia (389, 261), faktoring (393, 396). Neúčtujú sa: opravná faktúra 384 (bez vplyvu na sumy) a zálohová faktúra 386 (výzva na platbu).</p>
     <p class="note"><b>Kategórie DPH:</b> S 23/19/5 %; AE prenesenie daňovej povinnosti (vydané OA2 / KV A2, prijaté samozdanenie 09b/10b + odpočet bB/19bB / KV B1); K dodanie a nadobudnutie tovaru v EÚ (vydané 14, prijaté 07/08 + bC/19bC); G vývoz (vydané 15t); E oslobodené (vydané 13, prijaté mimo DPH); O nepodlieha a Z 0 % – mimo DPH (typ V). Pri AE a K si daň vypočíta príjemca podľa sadzby v nastaveniach.</p>
     <p class="note"><b>Preddavky:</b> doklad k platbe (388) sa zaúčtuje na 324.200 / 314.200 a vyúčtuje typom P; zaplatený preddavok vo faktúre (PrepaidAmount) sa vyúčtuje typom P (MD 324.100 / DAL 311, resp. MD 321 / DAL 314.100); záporný riadok konečnej faktúry s odkazom na doklad k platbe sa zaúčtuje ako odpočet preddavku. Mena len EUR, jeden účet nákladov/výnosov na doklad. Partner sa v OMEGE páruje podľa IČO. Demoverzia OMEGY prijme len doklady z októbra.</p>
   </section>
 
-  <footer>Transformácia: XSLT 1.0 (<a href="xsl/bis3_to_omega.xsl">bis3_to_omega.xsl</a>, <a href="xsl/bis3_to_omega_partner.xsl">bis3_to_omega_partner.xsl</a>) cez libxslt (WebAssembly, <a href="https://github.com/mfreed7/xslt_polyfill">xslt-polyfill</a>). Ukážkové súbory (IČO firmy 12345678): <a href="ukazky/ukazka_DF_prijata.xml">DF</a>, <a href="ukazky/ukazka_OF_vydana.xml">OF</a>, <a href="ukazky/ukazka_DD_dobropis_prijaty.xml">DD</a>, <a href="ukazky/ukazka_OD_dobropis_vydany.xml">OD</a>.</footer>
+  <footer>Transformácia: XSLT 1.0 (<a href="xsl/bis3_to_omega.xsl">bis3_to_omega.xsl</a>) cez libxslt (WebAssembly, <a href="https://github.com/mfreed7/xslt_polyfill">xslt-polyfill</a>). Ukážkové súbory (IČO firmy 12345678): <a href="ukazky/ukazka_DF_prijata.xml">DF</a>, <a href="ukazky/ukazka_OF_vydana.xml">OF</a>, <a href="ukazky/ukazka_DD_dobropis_prijaty.xml">DD</a>, <a href="ukazky/ukazka_OD_dobropis_vydany.xml">OD</a>.</footer>
 </main>
 
 <script>window.xsltUsePolyfillOnlyIfNeeded = false; window.xsltDontAutoloadXmlDocs = true; window.xsltPolyfillQuiet = true;</script>
@@ -100,17 +144,15 @@
   };
   const $ = id => document.getElementById(id);
   const files = [];
-  let xslDoklady = null, xslPartneri = null;
+  let xslDoklady = null;
 
   // ---- nastavenia v localStorage ----
   const keys = ['ico', 'naklad', 'vynos', 'prenos'];
   try {
     keys.forEach(k => { const v = localStorage.getItem('bis3omega.' + k); if (v) $(k).value = v; });
-    $('partneri').checked = localStorage.getItem('bis3omega.partneri') === '1';
   } catch (e) {}
   const save = () => { try {
     keys.forEach(k => localStorage.setItem('bis3omega.' + k, $(k).value.trim()));
-    localStorage.setItem('bis3omega.partneri', $('partneri').checked ? '1' : '0');
   } catch (e) {} };
 
   // ---- výber súborov ----
@@ -144,7 +186,7 @@
     if (xslDoklady) return;
     if (window.xsltPolyfillReady) await window.xsltPolyfillReady();
     const get = async u => parse(await (await fetch(u, { cache: 'no-cache' })).text());
-    [xslDoklady, xslPartneri] = await Promise.all([get('xsl/bis3_to_omega.xsl'), get('xsl/bis3_to_omega_partner.xsl')]);
+    xslDoklady = await get('xsl/bis3_to_omega.xsl');
   }
 
   function transformText(xsl, doc, params) {
@@ -154,12 +196,6 @@
     const frag = p.transformToFragment(doc, document);
     // zjednotiť konce riadkov na CRLF (polyfill/DOM ich môže zmeniť)
     return frag ? frag.textContent.replace(/\r\n|\r|\n/g, '\r\n') : '';
-  }
-  function transformDoc(xsl, doc, params) {
-    const p = new XSLTProcessor();
-    p.importStylesheet(xsl);
-    for (const [k, v] of Object.entries(params)) p.setParameter(null, k, v);
-    return p.transformToDocument(doc);
   }
 
   // dôvod preskočenia – rovnaké podmienky ako v XSL (prehliadač xsl:message nezobrazí)
@@ -210,7 +246,7 @@
     try { await loadXsl(); }
     catch (e) { $('msg').innerHTML = '<span class="err">Nepodarilo sa načítať transformáciu: ' + esc(String(e.message || e)) + '</span>'; $('run').disabled = false; return; }
 
-    const rows = [], vystup = [], partneri = new Map(), videne = new Set();
+    const rows = [], vystup = [], videne = new Set();
     let prvy = true;
     for (const f of files) {
       let doc;
@@ -230,14 +266,6 @@
       const typ = smer + ' doklad: ' + (DRUH[typKod(doc.documentElement)] || '') + ' → ' + r01.split('\t')[2];
       vystup.push(out); prvy = false;
       rows.push([f.name, cislo, 'ok', typ]);
-      if ($('partneri').checked) {
-        const pd = transformDoc(xslPartneri, doc, { 'moje-ico': ico });
-        for (const p of pd.getElementsByTagName('Partner')) {
-          const pico = txt(p.getElementsByTagName('C051_PartnerICO')[0]);
-          const key = pico || txt(p.getElementsByTagName('C044_PartnerFirmaMeno')[0]);
-          if (!partneri.has(key)) partneri.set(key, new XMLSerializer().serializeToString(p));
-        }
-      }
     }
 
     $('rows').innerHTML = rows.map(([n, c, s, t]) =>
@@ -247,11 +275,7 @@
     const ts = stamp(), okCount = rows.filter(r => r[2] === 'ok').length;
     if (okCount) {
       dl.appendChild(link(new Blob(['\ufeff' + vystup.join('')], { type: 'text/plain;charset=utf-8' }), `omega_import_${ts}.txt`, `Stiahnuť omega_import_${ts}.txt`));
-      if ($('partneri').checked && partneri.size) {
-        const xml = '<?xml version="1.0" encoding="UTF-8"?>\r\n<OmegaDataRoot>\r\n<entPartneri>\r\n' + [...partneri.values()].join('\r\n') + '\r\n</entPartneri>\r\n</OmegaDataRoot>\r\n';
-        dl.appendChild(link(new Blob([xml], { type: 'application/xml' }), `omega_partneri_${ts}.xml`, `Stiahnuť omega_partneri_${ts}.xml (${partneri.size})`));
-      }
-      $('msg').innerHTML = `<span class="ok">Prevedené: ${okCount} z ${rows.length}.</span>`;
+      $('msg').innerHTML = `<span class="ok">Prevedené: ${okCount} z ${rows.length}.</span> Ďalej pokračujte podľa <a href="#navod">návodu na import do OMEGY</a>.`;
     } else {
       $('msg').innerHTML = '<span class="err">Žiadny doklad nebol prevedený.</span>';
     }

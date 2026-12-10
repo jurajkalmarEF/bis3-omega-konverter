@@ -1,14 +1,17 @@
 # BIS3 → OMEGA konverter
 
-Online prevod e-faktúr **Peppol BIS Billing 3.0** (UBL Invoice / CreditNote) na importný textový súbor pre **KROS OMEGA** (Firma → Import → Import z textového súboru) a voliteľne na XML so zoznamom partnerov (Firma → Import → Import z XML).
+Online prevod e-faktúr **Peppol BIS Billing 3.0** (UBL Invoice / CreditNote) na importný textový súbor pre **KROS OMEGA** (Firma → Import → Import z textového súboru).
 
 Všetko beží v prehliadači – faktúry sa nikam neodosielajú.
 
 ## Použitie
+
+> **Obchodný partner musí byť v OMEGE už založený** (Číselníky → Partneri) s rovnakým IČO ako v e-faktúre. Konverter partnerov nezakladá.
+
 1. Otvorte stránku (GitHub Pages).
 2. Zadajte IČO vašej firmy (podľa neho sa rozlíši vydaná / prijatá faktúra), prípadne účty nákladov a výnosov.
 3. Pretiahnite BIS3 XML súbory a kliknite **Previesť**.
-4. Stiahnite `omega_import_<dátum>.txt` (UTF-8 s BOM, CRLF – OMEGA ho načíta správne na každom Windows) a naimportujte ho do OMEGY. Výsledok skontrolujte v protokole `.LOG`.
+4. Stiahnite `omega_import_<dátum>.txt` (UTF-8 s BOM, CRLF – OMEGA ho načíta správne na každom Windows) a naimportujte ho do OMEGY (Firma → Import → Import z textového súboru) podľa návodu so snímkami na stránke. Výsledok skontrolujte v protokole `.LOG`.
 
 | BIS3 (typ) | Dodávateľ = moje IČO | OMEGA |
 |---|---|---|
@@ -35,7 +38,6 @@ Dobropisy a ťarchopisy používajú opravné typy súm (2403/2504, bAo/28bAo, O
 ## Obsah
 - `index.html` – aplikácia
 - `xsl/bis3_to_omega.xsl` – transformácia na OMEGA import (XSLT 1.0, dá sa použiť aj samostatne)
-- `xsl/bis3_to_omega_partner.xsl` – transformácia na OMEGA partnerov
 - `ukazky/` – testovacie BIS3 súbory (IČO vašej firmy = 12345678), `ukazky/rozsirene/` – ďalšie typy dokladov a DPH (IČO 36342591)
 - `vendor/xslt-polyfill/` – libxslt vo WebAssembly ([xslt-polyfill](https://github.com/mfreed7/xslt_polyfill), BSD-3-Clause); Chrome natívne XSLT už nepodporuje
 
