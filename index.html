@@ -16,7 +16,7 @@
   .card h2 { font-size: 16px; margin: 0 0 14px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
   label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
-  input[type=text] { width: 100%; padding: 8px 10px; font: inherit; border: 1px solid var(--line); border-radius: 6px; }
+  input[type=text], select { width: 100%; padding: 8px 10px; font: inherit; border: 1px solid var(--line); border-radius: 6px; }
   input[type=text]:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
   .check { display: flex; gap: 8px; align-items: center; margin-top: 14px; color: var(--ink); font-size: 14px; }
   #drop { border: 2px dashed var(--line); border-radius: 10px; padding: 30px; text-align: center; color: var(--muted); cursor: pointer; transition: .15s; }
@@ -48,6 +48,7 @@
       <div><label for="ico">IČO vašej firmy *</label><input type="text" id="ico" inputmode="numeric" placeholder="napr. 12345678"></div>
       <div><label for="naklad">Účet nákladov (prijaté)</label><input type="text" id="naklad" value="518"></div>
       <div><label for="vynos">Účet výnosov (vydané)</label><input type="text" id="vynos" value="604"></div>
+      <div><label for="prenos">Sadzba DPH pri prenesení / nadobudnutí z EÚ</label><select id="prenos"><option>23</option><option>19</option><option>5</option></select></div>
     </div>
     <label class="check"><input type="checkbox" id="partneri"> Vytvoriť aj súbor partnerov (pre nových partnerov, ktorí v OMEGE ešte nie sú)</label>
     <p class="note">Faktúra, kde je dodávateľom vaše IČO, sa prevedie ako vydaná (OF / dobropis OD), ostatné ako prijaté (DF / dobropis DD). Nastavenia si prehliadač zapamätá.</p>
@@ -79,7 +80,9 @@
       <li>Skontrolujte protokol (súbor <code>.LOG</code> vedľa importovaného súboru). OMEGA hlási „úspešný import“ aj vtedy, keď niektorý doklad odmietne.</li>
       <li>Doklady nájdete v <b>Účtovné doklady</b> v príslušnom mesiaci podľa dátumu dokladu (DF, OF, DD, OD).</li>
     </ol>
-    <p class="note">Podporované: mena EUR; DPH kategória S so sadzbami 23 %, 19 % a 5 %; bez DPH – O (nepodlieha DPH / neplatiteľ), E (oslobodené) a Z (0 %), ktoré sa zaúčtujú s typom sumy V (mimo DPH, nejdú do DPH ani KV DPH). Jeden účet nákladov/výnosov na doklad. Nepodporované (preskočia sa): prenesenie daňovej povinnosti (AE), dodanie do EÚ (K), vývoz (G), iná mena. Partner sa v OMEGE páruje podľa IČO. Demoverzia OMEGY prijme len doklady z októbra.</p>
+    <p class="note"><b>Typy dokladov:</b> faktúra (380), dobropis (381), ťarchopis (383), daňový doklad k prijatej platbe (388), samofakturácia (389, 261), faktoring (393, 396). Neúčtujú sa: opravná faktúra 384 (bez vplyvu na sumy) a zálohová faktúra 386 (výzva na platbu).</p>
+    <p class="note"><b>Kategórie DPH:</b> S 23/19/5 %; AE prenesenie daňovej povinnosti (vydané OA2 / KV A2, prijaté samozdanenie 09b/10b + odpočet bB/19bB / KV B1); K dodanie a nadobudnutie tovaru v EÚ (vydané 14, prijaté 07/08 + bC/19bC); G vývoz (vydané 15t); E oslobodené (vydané 13, prijaté mimo DPH); O nepodlieha a Z 0 % – mimo DPH (typ V). Pri AE a K si daň vypočíta príjemca podľa sadzby v nastaveniach.</p>
+    <p class="note"><b>Preddavky:</b> doklad k platbe (388) sa zaúčtuje na 324.200 / 314.200 a vyúčtuje typom P; zaplatený preddavok vo faktúre (PrepaidAmount) sa vyúčtuje typom P (MD 324.100 / DAL 311, resp. MD 321 / DAL 314.100); záporný riadok konečnej faktúry s odkazom na doklad k platbe sa zaúčtuje ako odpočet preddavku. Mena len EUR, jeden účet nákladov/výnosov na doklad. Partner sa v OMEGE páruje podľa IČO. Demoverzia OMEGY prijme len doklady z októbra.</p>
   </section>
 
   <footer>Transformácia: XSLT 1.0 (<a href="xsl/bis3_to_omega.xsl">bis3_to_omega.xsl</a>, <a href="xsl/bis3_to_omega_partner.xsl">bis3_to_omega_partner.xsl</a>) cez libxslt (WebAssembly, <a href="https://github.com/mfreed7/xslt_polyfill">xslt-polyfill</a>). Ukážkové súbory (IČO firmy 12345678): <a href="ukazky/ukazka_DF_prijata.xml">DF</a>, <a href="ukazky/ukazka_OF_vydana.xml">OF</a>, <a href="ukazky/ukazka_DD_dobropis_prijaty.xml">DD</a>, <a href="ukazky/ukazka_OD_dobropis_vydany.xml">OD</a>.</footer>
@@ -100,7 +103,7 @@
   let xslDoklady = null, xslPartneri = null;
 
   // ---- nastavenia v localStorage ----
-  const keys = ['ico', 'naklad', 'vynos'];
+  const keys = ['ico', 'naklad', 'vynos', 'prenos'];
   try {
     keys.forEach(k => { const v = localStorage.getItem('bis3omega.' + k); if (v) $(k).value = v; });
     $('partneri').checked = localStorage.getItem('bis3omega.partneri') === '1';
@@ -160,33 +163,31 @@
   }
 
   // dôvod preskočenia – rovnaké podmienky ako v XSL (prehliadač xsl:message nezobrazí)
-  function skipReason(doc) {
+  const typKod = root => txt(kid(root, 'cbc', 'InvoiceTypeCode') || kid(root, 'cbc', 'CreditNoteTypeCode'));
+  function skipReason(doc, ico) {
     const root = doc.documentElement;
     if (!(root.namespaceURI === NS.inv && root.localName === 'Invoice') && !(root.namespaceURI === NS.cn && root.localName === 'CreditNote'))
       return 'nie je BIS3 Invoice ani CreditNote';
+    const kod = typKod(root);
+    if (kod === '384') return 'opravná faktúra 384 (oprava bez vplyvu na sumy a DPH) sa neúčtuje';
+    if (kod === '386') return 'zálohová faktúra 386 (výzva na platbu) sa neúčtuje – účtuje sa až daňový doklad k platbe 388';
+    if (!['380', '381', '383', '388', '389', '261', '393', '396'].includes(kod)) return 'typ dokladu ' + (kod || '?') + ' nie je podporovaný';
     const mena = txt(kid(root, 'cbc', 'DocumentCurrencyCode'));
     if (mena !== 'EUR') return 'mena ' + (mena || '?') + ' (podporované len EUR)';
+    const sup = kid(kid(root, 'cac', 'AccountingSupplierParty'), 'cac', 'Party');
+    const supIco = txt(sup && ([...sup.getElementsByTagNameNS(NS.cbc, 'ID')].find(e => e.parentNode.localName === 'PartyIdentification' && e.getAttribute('schemeID') === '0158'))) ||
+                   txt(kid(kid(sup, 'cac', 'PartyLegalEntity'), 'cbc', 'CompanyID'));
+    const vydany = supIco === ico;
     for (const tt of kids(root, 'cac', 'TaxTotal')) for (const st of kids(tt, 'cac', 'TaxSubtotal')) {
       const cat = kid(st, 'cac', 'TaxCategory');
       const id = txt(kid(cat, 'cbc', 'ID')), pct = Number(txt(kid(cat, 'cbc', 'Percent'))), dph = Number(txt(kid(st, 'cbc', 'TaxAmount')) || 0);
-      const ok = (id === 'S' && [23, 19, 5].includes(pct)) || (['O', 'E', 'Z'].includes(id) && dph === 0);
-      if (!ok) return 'kategória DPH ' + id + ' ' + txt(kid(cat, 'cbc', 'Percent')) + ' % (podporované S 23/19/5 % a bez DPH O/E/Z)';
+      const ok = (id === 'S' && [23, 19, 5].includes(pct)) || ((['AE', 'K', 'E', 'O', 'Z'].includes(id) || (vydany && id === 'G')) && dph === 0);
+      if (!ok) return 'kategória DPH ' + id + ' ' + txt(kid(cat, 'cbc', 'Percent')) + ' % nie je podporovaná' + (id === 'G' ? ' pri prijatom doklade' : '');
     }
     return 'nevznikol žiadny doklad';
   }
-
-  // Windows-1250
-  const CP = "€�‚�„…†‡�‰Š‹ŚŤŽŹ�‘’“”•–—�™š›śťžź ˇ˘Ł¤Ą¦§¨©Ş«¬­®Ż°±˛ł´µ¶·¸ąş»Ľ˝ľżŔÁÂĂÄĹĆÇČÉĘËĚÍÎĎĐŃŇÓÔŐÖ×ŘŮÚŰÜÝŢßŕáâăäĺćçčéęëěíîďđńňóôőö÷řůúűüýţ˙";
-  const CPMAP = new Map([...CP].map((c, i) => [c, i + 128]).filter(([c]) => c !== '�'));
-  function toCp1250(s) {
-    const out = new Uint8Array(s.length);
-    let i = 0;
-    for (const ch of s) {
-      const c = ch.codePointAt(0);
-      out[i++] = c < 128 ? c : (CPMAP.get(ch) ?? 63);
-    }
-    return out.slice(0, i);
-  }
+  const DRUH = { '380': 'faktúra', '381': 'dobropis', '383': 'ťarchopis', '388': 'daňový doklad k prijatej platbe',
+                 '389': 'samofakturácia', '261': 'samofakturácia – dobropis', '393': 'faktoringová faktúra', '396': 'faktoringový dobropis' };
 
   const stamp = () => { const d = new Date(), z = n => String(n).padStart(2, '0');
     return d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '_' + z(d.getHours()) + z(d.getMinutes()); };
@@ -203,7 +204,7 @@
     const ico = $('ico').value.trim();
     $('msg').innerHTML = '';
     if (!/^\d{6,8}$/.test(ico)) { $('msg').innerHTML = '<span class="err">Zadajte IČO vašej firmy (6–8 číslic).</span>'; $('ico').focus(); return; }
-    const acc = { naklad: $('naklad').value.trim() || '518', vynos: $('vynos').value.trim() || '604' };
+    const acc = { naklad: $('naklad').value.trim() || '518', vynos: $('vynos').value.trim() || '604', prenos: $('prenos').value };
     save();
     $('run').disabled = true; $('msg').textContent = 'Spracúvam…';
     try { await loadXsl(); }
@@ -218,14 +219,15 @@
       const cislo = txt(kid(doc.documentElement, 'cbc', 'ID'));
       let out = '';
       try {
-        out = transformText(xslDoklady, doc, { 'moje-ico': ico, 'hlavicka': prvy ? '1' : '0', 'ucet-naklad': acc.naklad, 'ucet-vynos': acc.vynos });
+        out = transformText(xslDoklady, doc, { 'moje-ico': ico, 'hlavicka': prvy ? '1' : '0', 'ucet-naklad': acc.naklad, 'ucet-vynos': acc.vynos, 'prenos-sadzba': acc.prenos });
       } catch (e) { rows.push([f.name, cislo, 'err', 'chyba transformácie: ' + (e.message || e)]); continue; }
       const r01 = out.split(/\r\n/).find(l => l.startsWith('R01\t'));
-      if (!r01) { rows.push([f.name, cislo, 'skip', 'preskočené – ' + skipReason(doc)]); continue; }
+      if (!r01) { rows.push([f.name, cislo, 'skip', 'preskočené – ' + skipReason(doc, ico)]); continue; }
       const cols = r01.split('\t'), kluc = cols[1] + '|' + cols[5] + '|' + cols[7];
       if (videne.has(kluc)) { rows.push([f.name, cislo, 'skip', 'preskočené – duplicitný doklad (rovnaké číslo a partner ako v inom súbore)']); continue; }
       videne.add(kluc);
-      const typ = { '100': 'vydaná faktúra (OF)', '120': 'dobropis vydaný (OD)', '130': 'prijatá faktúra (DF)', '150': 'dobropis prijatý (DD)' }[r01.split('\t')[1]] || '';
+      const smer = { '100': 'vydaný', '120': 'vydaný', '130': 'prijatý', '150': 'prijatý' }[r01.split('\t')[1]] || '';
+      const typ = smer + ' doklad: ' + (DRUH[typKod(doc.documentElement)] || '') + ' → ' + r01.split('\t')[2];
       vystup.push(out); prvy = false;
       rows.push([f.name, cislo, 'ok', typ]);
       if ($('partneri').checked) {
@@ -244,7 +246,7 @@
     const dl = $('dl'); dl.innerHTML = '';
     const ts = stamp(), okCount = rows.filter(r => r[2] === 'ok').length;
     if (okCount) {
-      dl.appendChild(link(new Blob([toCp1250(vystup.join(''))], { type: 'text/plain' }), `omega_import_${ts}.txt`, `Stiahnuť omega_import_${ts}.txt`));
+      dl.appendChild(link(new Blob(['\ufeff' + vystup.join('')], { type: 'text/plain;charset=utf-8' }), `omega_import_${ts}.txt`, `Stiahnuť omega_import_${ts}.txt`));
       if ($('partneri').checked && partneri.size) {
         const xml = '<?xml version="1.0" encoding="UTF-8"?>\r\n<OmegaDataRoot>\r\n<entPartneri>\r\n' + [...partneri.values()].join('\r\n') + '\r\n</entPartneri>\r\n</OmegaDataRoot>\r\n';
         dl.appendChild(link(new Blob([xml], { type: 'application/xml' }), `omega_partneri_${ts}.xml`, `Stiahnuť omega_partneri_${ts}.xml (${partneri.size})`));

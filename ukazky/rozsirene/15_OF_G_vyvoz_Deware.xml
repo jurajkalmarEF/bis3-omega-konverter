@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+  <cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0</cbc:CustomizationID>
+  <cbc:ProfileID>urn:fdc:peppol.eu:2017:poacc:billing:01:1.0</cbc:ProfileID>
+  <cbc:ID>2026100015</cbc:ID><cbc:IssueDate>2026-10-20</cbc:IssueDate><cbc:DueDate>2026-10-30</cbc:DueDate><cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode><cbc:Note>Vývoz tovaru</cbc:Note>
+  <cbc:TaxPointDate>2026-10-20</cbc:TaxPointDate><cbc:DocumentCurrencyCode>EUR</cbc:DocumentCurrencyCode><cbc:BuyerReference>2026100015</cbc:BuyerReference>
+  
+  <cac:AccountingSupplierParty><cac:Party><cbc:EndpointID schemeID="0088">36342591</cbc:EndpointID><cac:PartyIdentification><cbc:ID schemeID="0158">36342591</cbc:ID></cac:PartyIdentification>
+      <cac:PartyName><cbc:Name>Moja firma OMEGA s.r.o.</cbc:Name></cac:PartyName>
+      <cac:PostalAddress><cbc:StreetName>Hlavná 1</cbc:StreetName><cbc:CityName>Nitra</cbc:CityName><cbc:PostalZone>94901</cbc:PostalZone><cac:Country><cbc:IdentificationCode>SK</cbc:IdentificationCode></cac:Country></cac:PostalAddress>
+      <cac:PartyTaxScheme><cbc:CompanyID>SK2020000000</cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme><cac:PartyLegalEntity><cbc:RegistrationName>Moja firma OMEGA s.r.o.</cbc:RegistrationName><cbc:CompanyID>36342591</cbc:CompanyID></cac:PartyLegalEntity>
+    </cac:Party></cac:AccountingSupplierParty>
+  <cac:AccountingCustomerParty><cac:Party><cbc:EndpointID schemeID="0088">1247</cbc:EndpointID>
+      <cac:PartyName><cbc:Name>DEWARE USA</cbc:Name></cac:PartyName>
+      <cac:PostalAddress><cbc:StreetName>Augusta st. 1</cbc:StreetName><cbc:CityName>San Antonio</cbc:CityName><cbc:PostalZone>78201</cbc:PostalZone><cac:Country><cbc:IdentificationCode>US</cbc:IdentificationCode></cac:Country></cac:PostalAddress>
+      <cac:PartyLegalEntity><cbc:RegistrationName>DEWARE USA</cbc:RegistrationName><cbc:CompanyID>1247</cbc:CompanyID></cac:PartyLegalEntity>
+    </cac:Party></cac:AccountingCustomerParty>
+  <cac:PaymentMeans><cbc:PaymentMeansCode>30</cbc:PaymentMeansCode><cbc:PaymentID>2026100015</cbc:PaymentID></cac:PaymentMeans>
+  <cac:TaxTotal><cbc:TaxAmount currencyID="EUR">0.00</cbc:TaxAmount>
+    <cac:TaxSubtotal><cbc:TaxableAmount currencyID="EUR">800.00</cbc:TaxableAmount><cbc:TaxAmount currencyID="EUR">0.00</cbc:TaxAmount>
+      <cac:TaxCategory><cbc:ID>G</cbc:ID><cbc:Percent>0</cbc:Percent><cbc:TaxExemptionReasonCode>VATEX-EU-G</cbc:TaxExemptionReasonCode><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:TaxCategory></cac:TaxSubtotal>
+  </cac:TaxTotal>
+  <cac:LegalMonetaryTotal><cbc:LineExtensionAmount currencyID="EUR">800.00</cbc:LineExtensionAmount><cbc:TaxExclusiveAmount currencyID="EUR">800.00</cbc:TaxExclusiveAmount><cbc:TaxInclusiveAmount currencyID="EUR">800.00</cbc:TaxInclusiveAmount><cbc:PayableAmount currencyID="EUR">800.00</cbc:PayableAmount></cac:LegalMonetaryTotal>
+  <cac:InvoiceLine><cbc:ID>1</cbc:ID><cbc:InvoicedQuantity unitCode="H87">1</cbc:InvoicedQuantity><cbc:LineExtensionAmount currencyID="EUR">800.00</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Tovar - vývoz</cbc:Name><cac:ClassifiedTaxCategory><cbc:ID>G</cbc:ID><cbc:Percent>0</cbc:Percent><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:ClassifiedTaxCategory></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="EUR">800.00</cbc:PriceAmount></cac:Price></cac:InvoiceLine>
+</Invoice>
