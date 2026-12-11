@@ -35,6 +35,8 @@
   ol { padding-left: 20px; } li { margin-bottom: 4px; }
   code { background: #eef1f4; padding: 1px 5px; border-radius: 4px; font-size: 13px; }
   footer { color: var(--muted); font-size: 12px; margin-top: 28px; }
+  h3.sub { font-size: 15px; margin: 18px 0 8px; }
+  @media (min-width: 640px) { .grid4 { grid-template-columns: repeat(4, 1fr); } }
   .alert { background: #fdecea; border: 2px solid #b3261e; color: #8c1d18; border-radius: 10px; padding: 14px 18px; margin-bottom: 18px; }
   .alert strong { color: #b3261e; }
   .steps { counter-reset: k; list-style: none; padding: 0; }
@@ -62,6 +64,14 @@
       <div><label for="vynos">Účet výnosov (vydané)</label><input type="text" id="vynos" value="604"></div>
       <div><label for="prenos">Sadzba DPH pri prenesení / nadobudnutí z EÚ</label><select id="prenos"><option>23</option><option>19</option><option>5</option></select></div>
     </div>
+    <h3 class="sub">Číselné rady v OMEGE</h3>
+    <div class="grid grid4">
+      <div><label for="radDf">Prijaté faktúry</label><input type="text" id="radDf" value="DF"></div>
+      <div><label for="radDd">Prijaté dobropisy</label><input type="text" id="radDd" value="DD"></div>
+      <div><label for="radOf">Vydané faktúry</label><input type="text" id="radOf" value="OF"></div>
+      <div><label for="radOd">Vydané dobropisy</label><input type="text" id="radOd" value="OD"></div>
+    </div>
+    <p class="note">Zadajte <b>skratky číselných radov presne ako vo vašej OMEGE</b> (Účtovné doklady → stĺpec <i>Číselný rad</i>, resp. Firma → Nastavenia → Číselné rady). Ak rad v OMEGE neexistuje, import hlási „Neznámy číselný rad“.</p>
     <p class="note">Faktúra, kde je dodávateľom vaše IČO, sa prevedie ako vydaná (OF / dobropis OD), ostatné ako prijaté (DF / dobropis DD). Nastavenia si prehliadač zapamätá.</p>
   </section>
 
@@ -119,6 +129,12 @@
         <img src="navod/8_info_o_doklade.png" alt="Info o doklade – účtovné zápisy" loading="lazy">
       </li>
     </ol>
+    <h3 class="sub">Časté chyby v protokole (.LOG)</h3>
+    <ul>
+      <li><b>Neznámy číselný rad</b> – skratka radu v nastaveniach konvertera (DF, DD, OF, OD) nezodpovedá radu vo vašej OMEGE. Opravte ju v časti <i>Číselné rady v OMEGE</i> a súbor prevedte znova.</li>
+      <li><b>Chýba hlavička dokladu</b> – je to len následná chyba: OMEGA odmietla hlavičku dokladu (riadok vyššie) a k nej patriace riadky rozúčtovania potom nemajú kam patriť. Skutočný dôvod je v prvej chybe dokladu.</li>
+      <li><b>V demoverzii vystavíte doklady za október</b> – obmedzenie demoverzie, v plnej verzii sa neobjaví.</li>
+    </ul>
     <p class="note">Ten istý súbor neimportujte dvakrát – OMEGA by doklady založila znova. Importný súbor neotvárajte a neukladajte v inom programe (je v UTF-8 s BOM). Demoverzia OMEGY prijme len doklady z októbra. Snímky sú z OMEGA 29.70.</p>
   </section>
 
@@ -147,7 +163,7 @@
   let xslDoklady = null;
 
   // ---- nastavenia v localStorage ----
-  const keys = ['ico', 'naklad', 'vynos', 'prenos'];
+  const keys = ['ico', 'naklad', 'vynos', 'prenos', 'radDf', 'radDd', 'radOf', 'radOd'];
   try {
     keys.forEach(k => { const v = localStorage.getItem('bis3omega.' + k); if (v) $(k).value = v; });
   } catch (e) {}
@@ -240,7 +256,7 @@
     const ico = $('ico').value.trim();
     $('msg').innerHTML = '';
     if (!/^\d{6,8}$/.test(ico)) { $('msg').innerHTML = '<span class="err">Zadajte IČO vašej firmy (6–8 číslic).</span>'; $('ico').focus(); return; }
-    const acc = { naklad: $('naklad').value.trim() || '518', vynos: $('vynos').value.trim() || '604', prenos: $('prenos').value };
+    const acc = { naklad: $('naklad').value.trim() || '518', vynos: $('vynos').value.trim() || '604', prenos: $('prenos').value, df: $('radDf').value.trim() || 'DF', dd: $('radDd').value.trim() || 'DD', of: $('radOf').value.trim() || 'OF', od: $('radOd').value.trim() || 'OD' };
     save();
     $('run').disabled = true; $('msg').textContent = 'Spracúvam…';
     try { await loadXsl(); }
@@ -255,7 +271,7 @@
       const cislo = txt(kid(doc.documentElement, 'cbc', 'ID'));
       let out = '';
       try {
-        out = transformText(xslDoklady, doc, { 'moje-ico': ico, 'hlavicka': prvy ? '1' : '0', 'ucet-naklad': acc.naklad, 'ucet-vynos': acc.vynos, 'prenos-sadzba': acc.prenos });
+        out = transformText(xslDoklady, doc, { 'moje-ico': ico, 'hlavicka': prvy ? '1' : '0', 'ucet-naklad': acc.naklad, 'ucet-vynos': acc.vynos, 'prenos-sadzba': acc.prenos, 'rad-df': acc.df, 'rad-dd': acc.dd, 'rad-of': acc.of, 'rad-od': acc.od });
       } catch (e) { rows.push([f.name, cislo, 'err', 'chyba transformácie: ' + (e.message || e)]); continue; }
       const r01 = out.split(/\r\n/).find(l => l.startsWith('R01\t'));
       if (!r01) { rows.push([f.name, cislo, 'skip', 'preskočené – ' + skipReason(doc, ico)]); continue; }
