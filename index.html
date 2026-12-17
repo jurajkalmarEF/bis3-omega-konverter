@@ -36,6 +36,8 @@
   code { background: #eef1f4; padding: 1px 5px; border-radius: 4px; font-size: 13px; }
   footer { color: var(--muted); font-size: 12px; margin-top: 28px; }
   h3.sub { font-size: 15px; margin: 18px 0 8px; }
+  .fmt label { display: block; margin: 6px 0; font-weight: normal; }
+  .fmt input { width: auto; margin-right: 6px; }
   @media (min-width: 640px) { .grid4 { grid-template-columns: repeat(4, 1fr); } }
   .alert { background: #fdecea; border: 2px solid #b3261e; color: #8c1d18; border-radius: 10px; padding: 14px 18px; margin-bottom: 18px; }
   .alert strong { color: #b3261e; }
@@ -63,6 +65,11 @@
       <div><label for="naklad">Účet nákladov (prijaté)</label><input type="text" id="naklad" value="518"></div>
       <div><label for="vynos">Účet výnosov (vydané)</label><input type="text" id="vynos" value="604"></div>
       <div><label for="prenos">Sadzba DPH pri prenesení / nadobudnutí z EÚ</label><select id="prenos"><option>23</option><option>19</option><option>5</option></select></div>
+    </div>
+    <h3 class="sub">Kam importovať</h3>
+    <div class="fmt">
+      <label><input type="radio" name="format" id="fmtEud" value="eud" checked> <b>Účtovné doklady (EUD)</b> – rozúčtovanie na účty a typy súm, bez položiek</label>
+      <label><input type="radio" name="format" id="fmtFak" value="fak"> <b>Fakturácia s položkami</b> – odoslané / došlé faktúry a dobropisy s položkami; do účtovníctva ich zapíšete v OMEGE tlačidlom <i>Zapíš označené do EUD</i></label>
     </div>
     <h3 class="sub">Číselné rady v OMEGE</h3>
     <div class="grid grid4">
@@ -143,13 +150,15 @@
     <p class="note"><b>Typy dokladov:</b> faktúra (380), dobropis (381), ťarchopis (383), daňový doklad k prijatej platbe (388), samofakturácia (389, 261), faktoring (393, 396). Neúčtujú sa: opravná faktúra 384 (bez vplyvu na sumy) a zálohová faktúra 386 (výzva na platbu).</p>
     <p class="note"><b>Kategórie DPH:</b> S 23/19/5 %; AE prenesenie daňovej povinnosti (vydané OA2 / KV A2, prijaté samozdanenie 09b/10b + odpočet bB/19bB / KV B1); K dodanie a nadobudnutie tovaru v EÚ (vydané 14, prijaté 07/08 + bC/19bC); G vývoz (vydané 15t); E oslobodené (vydané 13, prijaté mimo DPH); O nepodlieha a Z 0 % – mimo DPH (typ V). Pri AE a K si daň vypočíta príjemca podľa sadzby v nastaveniach.</p>
     <p class="note"><b>Preddavky:</b> doklad k platbe (388) sa zaúčtuje na 324.200 / 314.200 a vyúčtuje typom P; zaplatený preddavok vo faktúre (PrepaidAmount) sa vyúčtuje typom P (MD 324.100 / DAL 311, resp. MD 321 / DAL 314.100); záporný riadok konečnej faktúry s odkazom na doklad k platbe sa zaúčtuje ako odpočet preddavku. Mena len EUR, jeden účet nákladov/výnosov na doklad. Partner sa v OMEGE páruje podľa IČO. Demoverzia OMEGY prijme len doklady z októbra.</p>
+    <p class="note"><b>Fakturácia s položkami:</b> vydané faktúry a ťarchopisy idú do <i>Odoslané faktúry</i>, vydané dobropisy do <i>Odoslané dobropisy</i>, prijaté faktúry, ťarchopisy aj dobropisy (so zápornými sumami) do <i>Došlé faktúry</i> – každý riadok e-faktúry ako voľná položka s typom sumy a oddielom KV DPH. Do účtovníctva ich zapíšete vo Fakturácii: <i>Označ → Označ zobrazené</i> a <i>Zapíš označené do EUD</i>. Obmedzenia OMEGY: v došlých faktúrach sa nedá zadať samozdanenie, preto prijaté doklady s prenesením daňovej povinnosti (AE) a nadobudnutím tovaru z EÚ (K) prídu ako náklad bez DPH a samozdanenie DPH treba zaúčtovať v účtovných dokladoch; pri doklade k platbe (388) a zaplatenom preddavku (PrepaidAmount) treba preddavok spárovať v OMEGE. Tieto upozornenia sú aj v poznámke dokladu.</p>
   </section>
 
-  <footer>Transformácia: XSLT 1.0 (<a href="xsl/bis3_to_omega.xsl">bis3_to_omega.xsl</a>) cez libxslt (WebAssembly, <a href="https://github.com/mfreed7/xslt_polyfill">xslt-polyfill</a>). Ukážkové súbory (IČO firmy 12345678): <a href="ukazky/ukazka_DF_prijata.xml">DF</a>, <a href="ukazky/ukazka_OF_vydana.xml">OF</a>, <a href="ukazky/ukazka_DD_dobropis_prijaty.xml">DD</a>, <a href="ukazky/ukazka_OD_dobropis_vydany.xml">OD</a>.</footer>
+  <footer>Transformácia: účtovné doklady XSLT 1.0 (<a href="xsl/bis3_to_omega.xsl">bis3_to_omega.xsl</a>), Fakturácia <a href="js/t01.js">t01.js</a>, cez libxslt (WebAssembly, <a href="https://github.com/mfreed7/xslt_polyfill">xslt-polyfill</a>). Ukážkové súbory (IČO firmy 12345678): <a href="ukazky/ukazka_DF_prijata.xml">DF</a>, <a href="ukazky/ukazka_OF_vydana.xml">OF</a>, <a href="ukazky/ukazka_DD_dobropis_prijaty.xml">DD</a>, <a href="ukazky/ukazka_OD_dobropis_vydany.xml">OD</a>.</footer>
 </main>
 
 <script>window.xsltUsePolyfillOnlyIfNeeded = false; window.xsltDontAutoloadXmlDocs = true; window.xsltPolyfillQuiet = true;</script>
 <script src="vendor/xslt-polyfill/xslt-polyfill.min.js" charset="utf-8"></script>
+<script src="js/t01.js" charset="utf-8"></script>
 <script>
 (() => {
   const NS = {
@@ -167,7 +176,9 @@
   try {
     keys.forEach(k => { const v = localStorage.getItem('bis3omega.' + k); if (v) $(k).value = v; });
   } catch (e) {}
+  try { if (localStorage.getItem('bis3omega.format') === 'fak') $('fmtFak').checked = true; } catch (e) {}
   const save = () => { try {
+    localStorage.setItem('bis3omega.format', $('fmtFak').checked ? 'fak' : 'eud');
     keys.forEach(k => localStorage.setItem('bis3omega.' + k, $(k).value.trim()));
   } catch (e) {} };
 
@@ -265,6 +276,7 @@
     catch (e) { $('msg').innerHTML = '<span class="err">Nepodarilo sa načítať transformáciu: ' + esc(String(e.message || e)) + '</span>'; $('run').disabled = false; return; }
 
     const rows = [], vystup = [], videne = new Set();
+    const fak = $('fmtFak').checked;
     let prvy = true;
     for (const f of files) {
       let doc;
@@ -282,6 +294,13 @@
       videne.add(kluc);
       const smer = { '100': 'vydaný', '120': 'vydaný', '130': 'prijatý', '150': 'prijatý' }[r01.split('\t')[1]] || '';
       const typ = smer + ' doklad: ' + (DRUH[typKod(doc.documentElement)] || '') + ' → ' + r01.split('\t')[2];
+      if (fak) {
+        const res = BIS3T01.prevod(doc, ico, { rad: { OF: acc.of, OD: acc.od, DF: acc.df, DD: acc.df }, vynos: acc.vynos, naklad: acc.naklad });
+        vystup.push((prvy ? 'R00\tT01\r\n' : '') + res.riadky.join('\r\n') + '\r\n'); prvy = false;
+        const ev = { OF: 'odoslané faktúry', OD: 'odoslané dobropisy', DF: 'došlé faktúry', DD: 'došlé faktúry (dobropis)' }[res.druh];
+        rows.push([f.name, cislo, 'ok', smer + ' doklad: ' + (DRUH[typKod(doc.documentElement)] || '') + ' → Fakturácia, ' + ev + ', položiek: ' + (res.riadky.length - 1) + (res.poznamky.length ? ' – ' + res.poznamky.join(' ') : '')]);
+        continue;
+      }
       vystup.push(out); prvy = false;
       rows.push([f.name, cislo, 'ok', typ]);
     }
@@ -292,7 +311,8 @@
     const dl = $('dl'); dl.innerHTML = '';
     const ts = stamp(), okCount = rows.filter(r => r[2] === 'ok').length;
     if (okCount) {
-      dl.appendChild(link(new Blob(['\ufeff' + vystup.join('')], { type: 'text/plain;charset=utf-8' }), `omega_import_${ts}.txt`, `Stiahnuť omega_import_${ts}.txt`));
+      const meno = (fak ? 'omega_fakturacia_' : 'omega_import_') + ts + '.txt';
+      dl.appendChild(link(new Blob(['\ufeff' + vystup.join('')], { type: 'text/plain;charset=utf-8' }), meno, 'Stiahnuť ' + meno));
       $('msg').innerHTML = `<span class="ok">Prevedené: ${okCount} z ${rows.length}.</span> Ďalej pokračujte podľa <a href="#navod">návodu na import do OMEGY</a>.`;
     } else {
       $('msg').innerHTML = '<span class="err">Žiadny doklad nebol prevedený.</span>';

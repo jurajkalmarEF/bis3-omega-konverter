@@ -43,3 +43,18 @@ Dobropisy a ťarchopisy používajú opravné typy súm (2403/2504, bAo/28bAo, O
 
 ## Zverejnenie
 Settings → Pages → Source: *Deploy from a branch*, Branch: `main` / `(root)` → Save.
+
+## Fakturácia s položkami (import T01)
+
+Na stránke zvoľte **Kam importovať → Fakturácia s položkami**. Výstupný súbor `omega_fakturacia_*.txt` (typ údajov T01, UTF-8 s BOM) sa importuje rovnako (Firma → Import → Import z textového súboru) a doklady sa objavia vo Fakturácii:
+
+| Peppol doklad | OMEGA |
+|---|---|
+| vydaná faktúra, ťarchopis, 388, 389, 393 | Odoslané faktúry (typ 0) |
+| vydaný dobropis (381, 261, 396) | Odoslané dobropisy (typ 4, kladné sumy, číslo pôvodnej faktúry) |
+| prijatá faktúra, ťarchopis | Došlé faktúry (typ 14) |
+| prijatý dobropis | Došlé faktúry (typ 14, záporné sumy) |
+
+Každý riadok e-faktúry je voľná položka (množstvo, MJ, cena bez DPH, sadzba V/N/Y, typ sumy, oddiel KV DPH, účet). Vydané plnenia s 0 % (AE, K, G, E) majú sadzbu „nulová“ a typy súm OA2/Osv, 14, 15t, 13; plnenia mimo DPH sadzbu „neobsahuje“ a typ V. Do EUD sa doklady zapíšu v OMEGE tlačidlom **Zapíš označené do EUD**; overené v demo OMEGE 29.70 – zápisy sa zhodujú s importom účtovných dokladov.
+
+Obmedzenia (v OMEGE sa nedajú zadať vo Fakturácii): samozdanenie pri prijatom AE a K (príde ako náklad bez DPH, DPH zaúčtujte v EUD) a vyúčtovanie preddavku typom P pri 388 a PrepaidAmount. Upozornenie je v poznámke dokladu.
