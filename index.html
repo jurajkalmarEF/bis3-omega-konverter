@@ -179,6 +179,8 @@
   drop.ondragleave = () => drop.classList.remove('over');
   drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); add(e.dataTransfer.files); };
   function add(list) {
+    // nový výber nahradí predošlý – výstup obsahuje len XML z jedného výberu
+    files.length = 0; $('result').hidden = true; $('msg').textContent = ''; $('rows').innerHTML = ''; $('dl').innerHTML = '';
     for (const f of list) if (/\.xml$/i.test(f.name) && !files.some(x => x.name === f.name && x.size === f.size)) files.push(f);
     refresh();
   }
